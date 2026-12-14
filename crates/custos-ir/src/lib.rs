@@ -426,6 +426,86 @@ mod tests {
     }
 
     #[test]
+    fn rule8b_rejects_circular_output_dependency() {
+        let mut symbols = BTreeMap::new();
+        symbols.insert(
+            "out_a".to_string(),
+            SymbolDef {
+                role: SymbolRole::Output,
+                ty: SymbolType::Int {
+                    min: Some(0),
+                    max: Some(10),
+                },
+            },
+        );
+        symbols.insert(
+            "out_b".to_string(),
+            SymbolDef {
+                role: SymbolRole::Output,
+                ty: SymbolType::Int {
+                    min: Some(0),
+                    max: Some(10),
+                },
+            },
+        );
+
+        let ir = VerificationIr {
+            schema_version: SCHEMA_VERSION.to_string(),
+            symbols,
+            assumptions: vec![],
+            rules: vec![
+                Rule {
+                    id: "R1".to_string(),
+                    target: "out_a".to_string(),
+                    when: Expr::Gte {
+                        left: Box::new(Expr::Var {
+                            name: "out_b".to_string(),
+                        }),
+                        right: Box::new(Expr::IntLit { value: 5 }),
+                    },
+                    then: Expr::Eq {
+                        left: Box::new(Expr::Var {
+                            name: "out_a".to_string(),
+                        }),
+                        right: Box::new(Expr::IntLit { value: 1 }),
+                    },
+                },
+                Rule {
+                    id: "R2".to_string(),
+                    target: "out_b".to_string(),
+                    when: Expr::Gte {
+                        left: Box::new(Expr::Var {
+                            name: "out_a".to_string(),
+                        }),
+                        right: Box::new(Expr::IntLit { value: 1 }),
+                    },
+                    then: Expr::Eq {
+                        left: Box::new(Expr::Var {
+                            name: "out_b".to_string(),
+                        }),
+                        right: Box::new(Expr::IntLit { value: 5 }),
+                    },
+                },
+            ],
+        };
+
+        assert!(matches!(
+            ir.validate(),
+            Err(ValidationError::CircularDependency { .. })
+        ));
+    }
+
+    #[test]
+    fn empty_and_or_args_are_accepted() {
+        let mut ir = parse_sample();
+        ir.rules[0].when = Expr::And { args: vec![] };
+        assert_eq!(ir.validate(), Ok(()));
+
+        ir.rules[0].when = Expr::Or { args: vec![] };
+        assert_eq!(ir.validate(), Ok(()));
+    }
+
+    #[test]
     fn rule8c_rejects_then_without_target() {
         let mut ir = parse_sample();
         ir.rules[1].then = Expr::BoolLit { value: true };
