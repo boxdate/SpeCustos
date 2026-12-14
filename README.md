@@ -1,0 +1,106 @@
+# SpeCustos (`custos`)
+
+[日本語](README_ja.md)
+
+**SpeCustos** (*Specification + Custos*, Latin for *Guardian / Gatekeeper*) is a deterministic, headless CLI formal specification verifier powered by the **Z3 SMT solver**.
+
+It mathematically detects logical defects in structured specifications (`Verification IR` JSON) *before* implementation begins — acting as a formal gatekeeper for both human and AI-assisted engineering workflows.
+
+---
+
+## Features (v0.1.0 — Lv1 Static Verification)
+
+1. **Static Schema & Type Validation (`custos-ir`)**
+   - Validates `schema_version`, ID uniqueness, symbol definitions, integer bounds (`min <= max`), enum domains, expression types, assumption input isolation, self-loops, and circular dependencies before invoking Z3.
+2. **Consistency & Minimal Unsat Core**
+   - **Assumption Consistency:** Detects contradictory environmental assumptions and reports the minimal conflicting `ASM-ID` set.
+   - **Conditional Rule Conflicts:** Uses universal quantification ($\forall Y$) to find concrete triggering inputs where no valid output satisfies all rules simultaneously, extracts the minimal conflicting `REQ-ID` core, and enumerates distinct conflict causes via blocking clauses.
+3. **Completeness (Gap Detection)**
+   - Finds concrete inputs where no rule fires for a declared `output` or `derived` target.
+4. **Determinism (2-Copy Ambiguity Detection)**
+   - Uses a 2-copy encoding to detect inputs that allow two distinct valid outputs (`candidate_a != candidate_b`).
+5. **Reachability**
+   - Identifies rules whose `when` conditions can never be satisfied under the declared domains, assumptions, and upstream `derived` rules.
+
+---
+
+## Prerequisites & Build
+
+- **Rust:** Edition 2024 (MSRV 1.88+ due to `z3` v0.25)
+- **Z3:** Choose one of the three build modes:
+
+| Mode | Command | Use Case |
+| :--- | :--- | :--- |
+| System `libz3` (default) | `cargo build` | Fast local development with system-installed `z3` / `libz3` |
+| Prebuilt GitHub Release | `cargo build --features z3-gh-release` | CI / release builds without system Z3 |
+| Vendored CMake build | `cargo build --features z3-vendored` | Offline / self-contained static binary |
+
+---
+
+## Quickstart
+
+Generate a minimal valid specification and verify it immediately:
+
+```bash
+# Generate a template to a file and verify it
+custos init --out spec.ir.json
+custos verify --ir spec.ir.json
+
+# Or pipe directly via stdin
+custos init | custos verify --ir -
+
+# Emit machine-readable JSON report
+custos verify --ir spec.ir.json --format json
+
+# Export the Verification IR JSON Schema
+custos schema
+```
+
+---
+
+## CLI Reference
+
+### Subcommands
+
+- `custos verify --ir <PATH> [--format human|json] [--timeout-ms 5000] [--max-conflicts 5]`
+  - Pass `--ir -` to read IR JSON from `stdin`.
+- `custos schema`
+  - Prints the `schemars`-generated JSON Schema for `VerificationIr` to `stdout`.
+- `custos init [--out <PATH>]`
+  - Emits a minimal valid `spec.ir.json` template (`stdout` if `--out` is omitted).
+
+### Exit Codes
+
+| Code | Meaning |
+| :--- | :--- |
+| `0` | All verification checks passed (or `schema` / `init` succeeded) |
+| `1` | One or more Lv1 specification violations detected (`passed == false`) |
+| `10` | I/O error, JSON parse error, static IR validation error, or Z3 timeout (`Unknown`) — printed to `stderr` only |
+
+---
+
+## Workspace Architecture
+
+Z3 dependencies are strictly isolated to `custos-verify`:
+
+```text
+SpeCustos/
+├── Cargo.toml
+└── crates/
+    ├── custos-ir/       # [No Z3] IR types, JSON Schema, static validator
+    ├── custos-verify/   # [Z3]    SMT encoding and 4-aspect verification engine
+    └── custos-cli/      # [CLI]   `custos` binary, human/json formatters, exit codes
+```
+
+For full mathematical and IR details, see [docs/specustos_v0_1_0.md](docs/specustos_v0_1_0.md).
+
+---
+
+## License
+
+Dual-licensed under either:
+
+- [MIT License](LICENSE-MIT)
+- [Apache License, Version 2.0](LICENSE-APACHE)
+
+at your option.

@@ -1,0 +1,46 @@
+{
+  "schema_version": "0.1.0",
+  "symbols": {
+    "order_amount": { "role": "input", "type": "int", "min": 0, "max": 1000000 },
+    "member_rank": { "role": "input", "type": "enum", "values": ["Guest", "Regular", "Gold"] },
+    "discount_rate": { "role": "output", "type": "int", "min": 0, "max": 50 }
+  },
+  "assumptions": [
+    {
+      "id": "ASM-01",
+      "expr": {
+        "op": "gte",
+        "left": { "op": "var", "name": "order_amount" },
+        "right": { "op": "int_lit", "value": 1000 }
+      }
+    },
+    {
+      "id": "ASM-02",
+      "expr": {
+        "op": "lte",
+        "left": { "op": "var", "name": "order_amount" },
+        "right": { "op": "int_lit", "value": 500 }
+      }
+    },
+    {
+      "id": "ASM-03",
+      "expr": {
+        "op": "neq",
+        "left": { "op": "var", "name": "member_rank" },
+        "right": { "op": "enum_lit", "value": "Guest" }
+      }
+    }
+  ],
+  "rules": [
+    {
+      "id": "REQ-01",
+      "target": "discount_rate",
+      "when": { "op": "bool_lit", "value": true },
+      "then": {
+        "op": "eq",
+        "left": { "op": "var", "name": "discount_rate" },
+        "right": { "op": "int_lit", "value": 0 }
+      }
+    }
+  ]
+}
