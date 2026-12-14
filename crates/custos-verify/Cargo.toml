@@ -1,0 +1,18 @@
+[package]
+name = "custos-verify"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[features]
+default = []
+z3-gh-release = ["z3/gh-release"]
+z3-vendored = ["z3/vendored"]
+
+[dependencies]
+custos-ir.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+z3.workspace = true

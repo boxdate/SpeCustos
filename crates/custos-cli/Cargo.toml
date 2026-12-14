@@ -1,0 +1,23 @@
+[package]
+name = "custos-cli"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "custos"
+path = "src/main.rs"
+
+[features]
+default = []
+z3-gh-release = ["custos-verify/z3-gh-release"]
+z3-vendored = ["custos-verify/z3-vendored"]
+
+[dependencies]
+clap.workspace = true
+custos-ir.workspace = true
+custos-verify.workspace = true
+miette.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
