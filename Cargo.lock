@@ -323,7 +323,7 @@ dependencies = [
 
 [[package]]
 name = "custos-cli"
-version = "0.1.0"
+version = "0.1.2"
 dependencies = [
  "clap",
  "custos-ir",
@@ -335,7 +335,7 @@ dependencies = [
 
 [[package]]
 name = "custos-ir"
-version = "0.1.0"
+version = "0.1.2"
 dependencies = [
  "schemars",
  "serde",
@@ -345,7 +345,7 @@ dependencies = [
 
 [[package]]
 name = "custos-verify"
-version = "0.1.0"
+version = "0.1.2"
 dependencies = [
  "custos-ir",
  "serde",

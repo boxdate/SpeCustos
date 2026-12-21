@@ -27,13 +27,21 @@ It mathematically detects logical defects in structured specifications (`Verific
 ## Prerequisites & Build
 
 - **Rust:** Edition 2024 (MSRV 1.88+ due to `z3` v0.25)
-- **Z3:** Choose one of the three build modes:
+- **Z3:** Choose one of the three build modes. The `default` mode (system `libz3`) requires **Z3 4.13.3+**; on environments shipping an older Z3 (such as Ubuntu 24.04 LTS), use `--features z3-gh-release`.
 
 | Mode | Command | Use Case |
 | :--- | :--- | :--- |
-| System `libz3` (default) | `cargo build` | Fast local development with system-installed `z3` / `libz3` |
-| Prebuilt GitHub Release | `cargo build --features z3-gh-release` | CI / release builds without system Z3 |
-| Vendored CMake build | `cargo build --features z3-vendored` | Offline / self-contained static binary |
+| System `libz3` (default) | `cargo build -p custos-cli` | Fast local development with system-installed `libz3` (Z3 4.13.3+) |
+| Prebuilt GitHub Release | `cargo build -p custos-cli --features z3-gh-release` | CI / release builds or environments with Z3 < 4.13.3 (e.g., Ubuntu 24.04 LTS) |
+| Vendored CMake build | `cargo build -p custos-cli --features z3-vendored` | Offline / self-contained static binary |
+
+To install the `custos` binary onto your `PATH`:
+
+```bash
+cargo install --path crates/custos-cli
+# Or on environments without system Z3 4.13.3+ (e.g., Ubuntu 24.04 LTS):
+cargo install --path crates/custos-cli --features z3-gh-release
+```
 
 ---
 
@@ -54,6 +62,28 @@ custos verify --ir spec.ir.json --format json
 
 # Export the Verification IR JSON Schema
 custos schema
+```
+
+### Example: Detecting a Conditional Rule Conflict (`FAIL`)
+
+Running `custos verify` against the bundled [`conditional_conflict.json`](crates/custos-verify/tests/fixtures/conditional_conflict.json) fixture detects a conflicting pair of rules and reports a concrete counterexample input (exits with code `1`):
+
+```bash
+custos verify --ir crates/custos-verify/tests/fixtures/conditional_conflict.json --format human
+```
+
+```text
+SpeCustos Verification Result: FAIL
+  Assumption conflicts : 0
+  Rule conflicts       : 1
+  Completeness gaps    : 0
+  Ambiguities          : 0
+  Unreachable rules    : 0
+
+custos::lv1::rule_conflict
+
+  × Conflicting rules [REQ-01, REQ-06] under inputs: member_rank=Gold, order_amount=15000
+  help: No valid output satisfies all rules simultaneously for the counterexample input above.
 ```
 
 ---

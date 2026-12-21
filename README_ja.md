@@ -27,13 +27,21 @@
 ## 動作要件とビルド方法
 
 - **Rust:** Edition 2024（`z3` v0.25 利用のため MSRV 1.88+）
-- **Z3:** 用途に応じて 3 つのビルドモードを選択できます。
+- **Z3:** 用途に応じて 3 つのビルドモードを選択できます。`default`（システム `libz3`）には **Z3 4.13.3+** が必要です。Ubuntu 24.04 LTS など 4.13.3 未満の環境では `--features z3-gh-release` を使用してください。
 
 | モード | コマンド | 用途 |
 | :--- | :--- | :--- |
-| システム `libz3`（デフォルト） | `cargo build` | システム導入済み `z3` / `libz3` による高速なローカル開発 |
-| プリコンパイル済み静的ライブラリ | `cargo build --features z3-gh-release` | システム Z3 なしの CI / リリースビルド |
-| 同梱ソース CMake 静的ビルド | `cargo build --features z3-vendored` | オフライン・単一バイナリ生成 |
+| システム `libz3`（デフォルト） | `cargo build -p custos-cli` | システム導入済み `libz3`（Z3 4.13.3+）による高速なローカル開発 |
+| プリコンパイル済み静的ライブラリ | `cargo build -p custos-cli --features z3-gh-release` | CI / リリースビルド、または Z3 4.13.3 未満の環境（Ubuntu 24.04 LTS 等） |
+| 同梱ソース CMake 静的ビルド | `cargo build -p custos-cli --features z3-vendored` | オフライン・単一バイナリ生成 |
+
+`custos` コマンドを `PATH` へインストールする場合：
+
+```bash
+cargo install --path crates/custos-cli
+# システム Z3 4.13.3+ がない環境（Ubuntu 24.04 LTS 等）の場合:
+cargo install --path crates/custos-cli --features z3-gh-release
+```
 
 ---
 
@@ -54,6 +62,28 @@ custos verify --ir spec.ir.json --format json
 
 # Verification IR の JSON Schema を出力
 custos schema
+```
+
+### 実行例: 条件付きルール矛盾の検知（`FAIL`）
+
+リポジトリ同梱のフィクスチャ [`conditional_conflict.json`](crates/custos-verify/tests/fixtures/conditional_conflict.json) を検証すると、衝突するルール集合と反例入力の具体値が出力されます（終了コード `1`）：
+
+```bash
+custos verify --ir crates/custos-verify/tests/fixtures/conditional_conflict.json --format human
+```
+
+```text
+SpeCustos Verification Result: FAIL
+  Assumption conflicts : 0
+  Rule conflicts       : 1
+  Completeness gaps    : 0
+  Ambiguities          : 0
+  Unreachable rules    : 0
+
+custos::lv1::rule_conflict
+
+  × Conflicting rules [REQ-01, REQ-06] under inputs: member_rank=Gold, order_amount=15000
+  help: No valid output satisfies all rules simultaneously for the counterexample input above.
 ```
 
 ---

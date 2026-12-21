@@ -1,9 +1,13 @@
 [package]
 name = "custos-cli"
+description = "CLI frontend (`custos`) for SpeCustos formal specification verifier"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
 
 [[bin]]
 name = "custos"

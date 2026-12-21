@@ -1,0 +1,27 @@
+# cargo-mutants configuration for SpeCustos (custos-ir & custos-verify).
+# Run manually or via `.github/workflows/mutants.yml`:
+#   cargo mutants -p custos-ir -j 2
+#   cargo mutants -p custos-verify --features z3-gh-release -j 2
+
+examine_globs = [
+  "crates/custos-ir/src/validate.rs",
+  "crates/custos-ir/src/expr.rs",
+  "crates/custos-verify/src/checks.rs",
+  "crates/custos-verify/src/encode.rs",
+  "crates/custos-verify/src/report.rs",
+  "crates/custos-verify/src/solver.rs",
+]
+
+exclude_globs = [
+  "crates/custos-cli/**",
+  "crates/*/src/error.rs",
+]
+
+# Skip display-only helpers that do not affect logical verification semantics.
+exclude_re = [
+  "impl.*Display",
+  "fn display_name",
+]
+
+timeout_multiplier = 3.0
+minimum_test_timeout = 30
