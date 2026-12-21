@@ -321,6 +321,66 @@ mod tests {
     }
 
     #[test]
+    fn rule7_enum_equality_requires_matching_values() {
+        let make_ir = |other_values: &[&str], use_neq: bool| {
+            let mut ir = parse_sample();
+            ir.symbols.insert(
+                "other_rank".to_string(),
+                SymbolDef {
+                    role: SymbolRole::Input,
+                    ty: SymbolType::Enum {
+                        values: other_values.iter().map(|s| (*s).to_string()).collect(),
+                    },
+                },
+            );
+            let left = Box::new(Expr::Var {
+                name: "member_rank".to_string(),
+            });
+            let right = Box::new(Expr::Var {
+                name: "other_rank".to_string(),
+            });
+            ir.rules[0].when = if use_neq {
+                Expr::Neq { left, right }
+            } else {
+                Expr::Eq { left, right }
+            };
+            ir
+        };
+
+        // Identical variant list and order: accepted for both eq and neq.
+        assert!(
+            make_ir(&["Guest", "Regular", "Gold"], false)
+                .validate()
+                .is_ok()
+        );
+        assert!(
+            make_ir(&["Guest", "Regular", "Gold"], true)
+                .validate()
+                .is_ok()
+        );
+
+        // Different variant sets: rejected for both eq and neq.
+        assert!(matches!(
+            make_ir(&["Guest", "Regular", "Silver"], false).validate(),
+            Err(ValidationError::TypeMismatch { .. })
+        ));
+        assert!(matches!(
+            make_ir(&["Guest", "Regular", "Silver"], true).validate(),
+            Err(ValidationError::TypeMismatch { .. })
+        ));
+
+        // Same variants in different order: rejected for both eq and neq.
+        assert!(matches!(
+            make_ir(&["Regular", "Guest", "Gold"], false).validate(),
+            Err(ValidationError::TypeMismatch { .. })
+        ));
+        assert!(matches!(
+            make_ir(&["Regular", "Guest", "Gold"], true).validate(),
+            Err(ValidationError::TypeMismatch { .. })
+        ));
+    }
+
+    #[test]
     fn rule8a_rejects_output_or_derived_in_assumptions() {
         let mut ir = parse_sample();
         ir.assumptions[0].expr = Expr::Gte {

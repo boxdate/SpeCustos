@@ -1,9 +1,13 @@
 [package]
 name = "custos-ir"
+description = "Verification IR types, JSON Schema, and static validator for SpeCustos"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
 
 [dependencies]
 schemars.workspace = true

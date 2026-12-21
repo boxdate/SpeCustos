@@ -3,7 +3,7 @@
 ## 1. Project Identity & Scope
 - **Project:** SpeCustos (CLI binary name: `custos`)
 - **Role:** Deterministic static specification verifier ("後の先" gatekeeper) using SMT solving (Z3).
-- **Source of Truth:** `docs/SPEC_v0.1.0.md` is the authoritative specification for v0.1.0.
+- **Source of Truth:** `docs/specustos_v0_1_0.md` is the authoritative specification for v0.1.0.
 - **Strict Scope Control:** Implement **only** v0.1.0 (Lv1 static logical verification). Do **not** implement Non-Goals (ReqPipeline overlay, Lv2 box/emit/gate, FSM/temporal logic, TUI, non-linear arithmetic).
 
 ## 2. Architecture & Dependency Guardrails
@@ -35,4 +35,4 @@ Run all of the following before marking any phase complete:
 
 ## 4. Communication & Change Discipline
 - Work in small, verifiable phases; run tests after each crate before proceeding to the next.
-- If `docs/SPEC_v0.1.0.md` has an ambiguity or a `z3` crate API version discrepancy, state the concrete issue and proposed resolution explicitly instead of guessing silently.
+- If `docs/specustos_v0_1_0.md` has an ambiguity or a `z3` crate API version discrepancy, state the concrete issue and proposed resolution explicitly instead of guessing silently.

@@ -28,8 +28,15 @@ impl Z3Var {
     pub(crate) fn ne_var(&self, other: &Z3Var) -> Result<Bool, VerifyError> {
         match (self, other) {
             (Z3Var::Bool(a), Z3Var::Bool(b)) => Ok(a.ne(b)),
-            (Z3Var::Int(a), Z3Var::Int(b))
-            | (Z3Var::Enum { ast: a, .. }, Z3Var::Enum { ast: b, .. }) => Ok(a.ne(b)),
+            (Z3Var::Int(a), Z3Var::Int(b)) => Ok(a.ne(b)),
+            (Z3Var::Enum { ast: a, values: va }, Z3Var::Enum { ast: b, values: vb }) => {
+                if va != vb {
+                    return Err(VerifyError::Encoding(format!(
+                        "cannot compare enum variables with incompatible variants: {va:?} vs {vb:?}"
+                    )));
+                }
+                Ok(a.ne(b))
+            }
             _ => Err(VerifyError::Encoding(
                 "attempted to compare Z3 variables of incompatible sorts".to_string(),
             )),
@@ -239,8 +246,15 @@ impl SymbolEnv {
         let r = self.encode_expr(right)?;
         let eq = match (l, r) {
             (EncodedVal::Bool(a), EncodedVal::Bool(b)) => a.eq(&b),
-            (EncodedVal::Int(a), EncodedVal::Int(b))
-            | (EncodedVal::Enum { ast: a, .. }, EncodedVal::Enum { ast: b, .. }) => a.eq(&b),
+            (EncodedVal::Int(a), EncodedVal::Int(b)) => a.eq(&b),
+            (EncodedVal::Enum { ast: a, values: va }, EncodedVal::Enum { ast: b, values: vb }) => {
+                if va != vb {
+                    return Err(VerifyError::Encoding(format!(
+                        "cannot compare enum symbols with incompatible variants: {va:?} vs {vb:?}"
+                    )));
+                }
+                a.eq(&b)
+            }
             (EncodedVal::Enum { ast, values }, EncodedVal::EnumLit(lit))
             | (EncodedVal::EnumLit(lit), EncodedVal::Enum { ast, values }) => {
                 let idx = values.iter().position(|v| v == &lit).ok_or_else(|| {
@@ -356,5 +370,89 @@ pub(crate) fn conjoin(exprs: &[Bool]) -> Bool {
         Bool::from_bool(true)
     } else {
         Bool::and(exprs)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use custos_ir::{SCHEMA_VERSION, SymbolDef};
+
+    fn enum_ir(a_vals: &[&str], b_vals: &[&str]) -> VerificationIr {
+        let mut symbols = BTreeMap::new();
+        symbols.insert(
+            "enum_a".to_string(),
+            SymbolDef {
+                role: SymbolRole::Input,
+                ty: SymbolType::Enum {
+                    values: a_vals.iter().map(|s| (*s).to_string()).collect(),
+                },
+            },
+        );
+        symbols.insert(
+            "enum_b".to_string(),
+            SymbolDef {
+                role: SymbolRole::Input,
+                ty: SymbolType::Enum {
+                    values: b_vals.iter().map(|s| (*s).to_string()).collect(),
+                },
+            },
+        );
+        VerificationIr {
+            schema_version: SCHEMA_VERSION.to_string(),
+            symbols,
+            assumptions: vec![],
+            rules: vec![],
+        }
+    }
+
+    #[test]
+    fn encode_eq_rejects_mismatched_enum_variants_and_order() {
+        let eq_expr = Expr::Eq {
+            left: Box::new(Expr::Var {
+                name: "enum_a".to_string(),
+            }),
+            right: Box::new(Expr::Var {
+                name: "enum_b".to_string(),
+            }),
+        };
+        let neq_expr = Expr::Neq {
+            left: Box::new(Expr::Var {
+                name: "enum_a".to_string(),
+            }),
+            right: Box::new(Expr::Var {
+                name: "enum_b".to_string(),
+            }),
+        };
+
+        // Identical variants and order: allowed.
+        let same_ir = enum_ir(&["A", "B"], &["A", "B"]);
+        let same_env = SymbolEnv::from_ir(&same_ir, "y");
+        assert!(same_env.encode_bool(&eq_expr).is_ok());
+        assert!(same_env.encode_bool(&neq_expr).is_ok());
+
+        // Different variant sets: rejected.
+        let diff_ir = enum_ir(&["A", "B"], &["A", "C"]);
+        let diff_env = SymbolEnv::from_ir(&diff_ir, "y");
+        assert!(matches!(
+            diff_env.encode_bool(&eq_expr),
+            Err(VerifyError::Encoding(_))
+        ));
+        assert!(matches!(
+            diff_env.encode_bool(&neq_expr),
+            Err(VerifyError::Encoding(_))
+        ));
+
+        // Same variants in different order: rejected.
+        let reordered_ir = enum_ir(&["A", "B"], &["B", "A"]);
+        let reordered_env = SymbolEnv::from_ir(&reordered_ir, "y");
+        assert!(matches!(
+            reordered_env.encode_bool(&eq_expr),
+            Err(VerifyError::Encoding(_))
+        ));
+        assert!(matches!(
+            reordered_env.encode_bool(&neq_expr),
+            Err(VerifyError::Encoding(_))
+        ));
     }
 }
