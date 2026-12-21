@@ -1,0 +1,84 @@
+name: Code Mutation Tests
+
+on:
+  schedule:
+    # Weekly on Sunday 18:00 UTC (Monday 03:00 JST)
+    - cron: "0 18 * * 0"
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "Crate to mutate"
+        required: true
+        default: "all"
+        type: choice
+        options:
+          - all
+          - custos-ir
+          - custos-verify
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  mutants-ir:
+    name: Mutants (custos-ir)
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.target == 'all' || inputs.target == 'custos-ir' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo artifacts
+        uses: Swatinem/rust-cache@v2
+
+      - name: Install cargo-mutants
+        uses: taiki-e/install-action@cargo-mutants
+
+      - name: Run cargo-mutants on custos-ir
+        run: cargo mutants -p custos-ir -j 2 --output mutants.out/custos-ir
+
+      - name: Upload mutation report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mutants-custos-ir
+          path: mutants.out/custos-ir
+          if-no-files-found: ignore
+
+  mutants-verify:
+    name: Mutants (custos-verify)
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.target == 'all' || inputs.target == 'custos-verify' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      READ_ONLY_GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo artifacts
+        uses: Swatinem/rust-cache@v2
+
+      - name: Install cargo-mutants
+        uses: taiki-e/install-action@cargo-mutants
+
+      - name: Run cargo-mutants on custos-verify
+        run: cargo mutants -p custos-verify --features z3-gh-release -j 2 --output mutants.out/custos-verify
+
+      - name: Upload mutation report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mutants-custos-verify
+          path: mutants.out/custos-verify
+          if-no-files-found: ignore
